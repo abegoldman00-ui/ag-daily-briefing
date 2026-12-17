@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="AG Briefing">
   <meta name="theme-color" content="#2563eb">
-  <meta name="app-version" content="2026-12-17.5">
+  <meta name="app-version" content="2026-12-17.6">
   <title>AG Daily Briefing</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="favicon.svg">
@@ -2067,7 +2067,7 @@
     const head=['Customer','Status','Type','Item','Due','Time','Priority','People','Checklist','Snoozed until','Notes','Created','Completed'];
     const status=it=>it.done?'Done':isSnoozed(it)?'Snoozed':(it.due&&it.due<todayISO())?'Overdue':'Open';
     const rank={Overdue:0,Open:1,Snoozed:2,Done:3};
-    const list=items.filter(it=>(!fCustomer||nameKey(it.customer)===nameKey(fCustomer))&&(all||(!it.done&&!isSnoozed(it)&&it.kind!=='doc'))).slice().sort((a,b)=>
+    const list=items.filter(it=>(!fCustomer||nameKey(it.customer)===nameKey(fCustomer))&&(all||(!it.done&&it.kind!=='doc'))).slice().sort((a,b)=>
       (a.customer?0:1)-(b.customer?0:1)||(a.customer||'').localeCompare(b.customer||'')||rank[status(a)]-rank[status(b)]||(a.due||'9999').localeCompare(b.due||'9999'));
     const lines=[head.map(q).join(',')].concat(list.map(it=>[
       it.customer||'',status(it),(kindMeta[it.kind]||{}).label||it.kind,it.text,it.due||'',it.time?fmtTime(it.time):'',it.priority==='high'?'High':'Normal',
