@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="AG Briefing">
   <meta name="theme-color" content="#2563eb">
-  <meta name="app-version" content="2026-12-17.3">
+  <meta name="app-version" content="2026-12-17.4">
   <title>AG Daily Briefing</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="favicon.svg">
@@ -581,6 +581,82 @@
     #update-banner { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 12px; background: #1f2937; color: #fff; padding: 10px 12px 10px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; white-space: nowrap; animation: fadeIn .25s ease; }
     #update-banner button { background: #2563eb; color: #fff; border: none; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
     #list-view { overflow-x: clip; }
+    /* ---- Look & feel pass ---- */
+    body { background: radial-gradient(1200px 400px at 50% -120px, var(--bg-accent), transparent 70%), var(--surface-0); background-attachment: fixed; transition: background-color .25s ease, color .25s ease; }
+    #topbar { position: sticky; top: 0; z-index: 50; padding-top: calc(10px + env(safe-area-inset-top)) !important; background: color-mix(in srgb, var(--surface-0) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+    #topbar > div:last-child button { white-space: nowrap; }
+    @media (max-width: 600px) { #topbar { position: static; } .lbl-long { display: none; } }
+    @media (min-width: 601px) { .lbl-short { display: none; } }
+    #topbar.scrolled { border-bottom-color: var(--border); box-shadow: 0 6px 20px rgba(0,0,0,.05); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo { border-radius: 9px; box-shadow: 0 4px 12px rgba(37,99,235,.3); }
+    .section-header { font-size: 12px; letter-spacing: .7px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .item-row { transition: box-shadow .2s, transform .15s, background-color .2s; }
+    @media (hover: hover) { .item-row:hover { transform: translateY(-1px); } }
+    .item-row:active { transform: scale(.995); }
+    button { transition: background-color .15s, color .15s, border-color .15s, transform .1s; }
+    button:active { transform: scale(.97); }
+    .btn-primary { box-shadow: 0 2px 8px rgba(37,99,235,.25); }
+    #today-card { background: linear-gradient(135deg, var(--surface-1), var(--bg-accent)); }
+
+    /* Checklists */
+    .sub-chip, .sub-add { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); }
+    .sub-add { font-weight: 500; color: var(--text-muted); border-style: dashed; }
+    .sub-chip.all { color: var(--text-success); border-color: var(--border-success); }
+    .sub-bar { width: 28px; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; display: inline-block; }
+    .sub-bar i { display: block; height: 100%; background: #16a34a; border-radius: 4px; transition: width .3s ease; }
+    .sub-panel { margin: 10px 0 0 30px; padding: 6px 10px; background: var(--surface-0); border: 1px solid var(--border); border-radius: 10px; animation: fadeIn .15s ease; }
+    .sub-line { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; color: var(--text-primary); border-bottom: 1px solid var(--border); }
+    .sub-line.done span { color: var(--text-muted); text-decoration: line-through; }
+    .sub-line span { flex: 1; min-width: 0; }
+    .sub-box { flex: 0 0 auto; width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 2px solid var(--border-strong); background: none; font-size: 11px; line-height: 14px; color: #fff; }
+    .sub-line.done .sub-box { background: #16a34a; border-color: #16a34a; }
+    .sub-del { border: none; background: none; color: var(--text-muted); padding: 0 4px; font-size: 16px; }
+    .sub-new input { width: 100%; border: none; background: none; padding: 8px 0; font-size: 13px; }
+    .sub-new input:focus { outline: none; box-shadow: none; }
+
+    /* Full-screen sheet (customers) */
+    #sheet { display: none; position: fixed; inset: 0; z-index: 900; background: rgba(15,15,25,.35); opacity: 0; transition: opacity .2s ease; }
+    #sheet.show { opacity: 1; }
+    #sheet .sheet-inner { position: absolute; inset: 0; margin: 0 auto; max-width: 720px; background: var(--surface-0); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); transform: translateY(24px); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+    #sheet.show .sheet-inner { transform: none; }
+    @media (min-width: 760px) { #sheet .sheet-inner { inset: 32px 0; border-radius: 18px; box-shadow: var(--shadow-lg); } }
+    .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .sheet-top h3 { margin: 0; font-size: 18px; color: var(--text-primary); }
+    .sheet-back { border: none; background: var(--surface-2); border-radius: 20px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--text-accent); }
+    .ci-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; margin-bottom: 8px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); }
+    .ci-avatar { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg,#2563eb,#7c3aed); }
+    .ci-avatar.big { width: 52px; height: 52px; font-size: 17px; border-radius: 14px; }
+    .ci-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .ci-main b { font-size: 15px; color: var(--text-primary); }
+    .ci-main small { font-size: 12px; color: var(--text-muted); }
+    .ci-main em { color: var(--text-warning); font-style: normal; font-weight: 600; }
+    .ci-counts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .ci-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: var(--bg-accent); color: var(--text-accent); white-space: nowrap; }
+    .ci-badge.warn { background: var(--bg-warning); color: var(--text-warning); }
+    .cp-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .cp-hero h3 { margin: 0; font-size: 22px; color: var(--text-primary); letter-spacing: -.3px; }
+    .cp-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 12px; }
+    .cp-stats div { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .cp-stats b { display: block; font-size: 20px; color: var(--text-primary); }
+    .cp-stats span { white-space: nowrap; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+    .cp-stats .warn b { color: var(--text-warning); }
+    .cp-people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .cp-add { display: flex; gap: 8px; margin-bottom: 8px; }
+    .cp-add input { flex: 1; min-width: 0; }
+    .cp-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; margin-bottom: 6px; background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: 10px; cursor: pointer; }
+    .cp-item.late { border-left-color: #dc2626; }
+    .cp-item.is-done { opacity: .7; border-left-color: var(--border); }
+    .cp-item.is-done .cp-title { text-decoration: line-through; color: var(--text-muted); }
+    .cp-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .cp-check { flex: 0 0 auto; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid var(--border-strong); background: none; margin-top: 1px; }
+    .cp-month summary { cursor: pointer; padding: 8px 2px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .cp-month .count { font-size: 11px; color: var(--text-muted); background: var(--surface-2); padding: 1px 8px; border-radius: 10px; margin-left: 4px; }
+
+    /* Floating add button on phones */
+    #fab { display: none; position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 70; width: 56px; height: 56px; border-radius: 50%; border: none; background: linear-gradient(135deg,#16a34a,#15803d); color: #fff; font-size: 28px; line-height: 1; box-shadow: 0 8px 20px rgba(22,163,74,.4); }
+    @media (max-width: 600px) { body.signed-in #fab { display: block; } #ag-briefing-root { padding-bottom: 90px !important; } }
+
     @media (hover: none) {
       .item-actions { opacity: 1; }
       .drag-handle { display: none; }
@@ -655,21 +731,26 @@
 
 <div id="app">
   <div id="ag-briefing-root" style="padding:0 1rem 2rem; max-width:760px; margin:0 auto;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0 8px; flex-wrap:wrap; gap:6px;">
-      <div>
-        <h2 style="font-size:22px; font-weight:700; margin:0; color:var(--text-primary); letter-spacing:-0.3px;">AG Daily Briefing</h2>
+    <div id="topbar" style="display:flex; align-items:center; justify-content:space-between; padding:12px 0 8px; flex-wrap:wrap; gap:6px;">
+      <div class="brand">
+        <img src="favicon.svg" alt="" width="34" height="34" class="brand-logo">
+        <div>
+        <h2 style="font-size:20px; font-weight:700; margin:0; color:var(--text-primary); letter-spacing:-0.4px;">AG Daily Briefing</h2>
         <p id="date-subtitle" style="margin:3px 0 0; font-size:13px; color:var(--text-muted);"></p>
         <span id="sync-badge" style="display:none;"></span>
+        </div>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
         <button id="btn-theme" style="font-size:14px; padding:4px 8px; border-radius:20px; border:1px solid var(--border); background:var(--surface-1);" title="Toggle dark/light mode">☀</button>
-        <button id="btn-brief" style="font-size:12px; padding:6px 16px; border-radius:20px;">Morning briefing</button>
+        <button id="btn-customers" style="font-size:12px; padding:6px 14px; border-radius:20px;">🏢<span class="lbl-long"> Customers</span></button>
+        <button id="btn-brief" style="font-size:12px; padding:6px 16px; border-radius:20px;"><span class="lbl-long">Morning briefing</span><span class="lbl-short">☀️ Briefing</span></button>
         <div style="position:relative;">
           <button id="btn-reports" style="font-size:12px; padding:6px 16px; border-radius:20px;" aria-haspopup="true" aria-expanded="false">Reports ▾</button>
           <div id="reports-menu" class="menu" style="display:none;">
             <button id="btn-email">✉️ Email briefing</button>
             <button id="btn-print">🖨 Print briefing</button>
             <button id="btn-recap">📊 Weekly recap</button>
+            <button id="btn-csv">📗 Export to Excel</button>
           </div>
         </div>
         <button id="btn-logout" class="btn-ghost" style="font-size:12px;">Sign out</button>
@@ -797,7 +878,7 @@
 
   async function showApp() {
     authScreen.style.display = 'none';
-    appEl.style.display = 'block';
+    appEl.style.display = 'block'; document.body.classList.add('signed-in');
     document.getElementById('date-subtitle').textContent = dayjs().format('dddd, MMMM D, YYYY');
     if(USE_SUPABASE) await migrateLocalToSupabase();
     if(USE_SUPABASE) await loadCustomers();
@@ -805,7 +886,7 @@
     if(USE_SUPABASE) loadBriefings();
   }
   function showAuth() {
-    authScreen.style.display = ''; appEl.style.display = 'none'; briefs=[]; weekBriefs=[];
+    authScreen.style.display = ''; appEl.style.display = 'none'; document.body.classList.remove('signed-in'); closeSheet(); briefs=[]; weekBriefs=[];
     ['briefing-panel','weekly-panel'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.innerHTML=''; el.style.display='none'; } });
   }
 
@@ -1195,7 +1276,8 @@
             due: row.due || '', meta: dm.meta, body: row.body || '',
             repeat: dm.repeat, time: dm.time, pinned: dm.pinned, sortOrder: row.sort_order || 0,
             doneAt: row.done_at ? etDate(row.done_at) : dm.doneAt,
-            snoozedUntil: row.snoozed_until || ''
+            snoozedUntil: row.snoozed_until || '',
+            subtasks: Array.isArray(row.subtasks) ? row.subtasks : []
           };
         });
       }
@@ -1274,14 +1356,15 @@
   function writeQueue(q){ try{ localStorage.setItem(QKEY,JSON.stringify(q)); }catch(e){} updateSyncBadge(); }
   function enqueue(op){ const q=readQueue().filter(x=>x.id!==op.id); op.qts=Date.now(); q.push(op); writeQueue(q); }
   function dequeue(id){ const q=readQueue(); if(q.some(x=>x.id===id)) writeQueue(q.filter(x=>x.id!==id)); }
-  function plainItem(it){ const c=Object.assign({},it); delete c._open; return c; }
+  function plainItem(it){ const c=Object.assign({},it); delete c._open; delete c._subs; return c; }
   function cacheItems(){ if(!USE_SUPABASE) return; try{ localStorage.setItem(cacheKey(),JSON.stringify(items.map(plainItem))); }catch(e){} }
   function rowFor(it){
     return {
       id: it.id, kind: it.kind, text: it.text, body: it.body || null,
       meta: encodeMeta(it) || null, people: it.people || [], customer: it.customer || null,
       priority: it.priority, due: it.due || null, done: it.done,
-      snoozed_until: it.snoozedUntil || null
+      snoozed_until: it.snoozedUntil || null,
+      subtasks: (it.subtasks && it.subtasks.length) ? it.subtasks : null
     };
   }
   function updateSyncBadge(){
@@ -1810,6 +1893,9 @@
     (it.people||[]).forEach(p=>h+=`<span data-fp="${esc(p)}" class="tag" style="background:var(--surface-2); color:var(--text-secondary); cursor:pointer;">${esc(p)}</span>`);
     if(it.repeat==='weekly') h+=`<span class="repeat-badge">↻ Weekly</span>`;
     if(isSnoozed(it)) h+=`<span class="snooze-tag">💤 until ${dayjs(it.snoozedUntil).format('ddd, MMM D')}</span>`;
+    const subs=it.subtasks||[];
+    if(subs.length){ const dn=subs.filter(x=>x.d).length; h+=`<button data-subs="${it.id}" class="sub-chip${dn===subs.length?' all':''}" title="Checklist"><span class="sub-bar"><i style="width:${Math.round(dn/subs.length*100)}%"></i></span>☑ ${dn}/${subs.length}</button>`; }
+    else if(!it.done&&it.kind!=='doc') h+=`<button data-subs="${it.id}" class="sub-add" title="Add checklist">+ Checklist</button>`;
     if(it.body) h+=`<button data-expand="${it.id}" class="btn-ghost" style="font-size:11px; padding:1px 6px; color:var(--text-accent);">${it._open?'Hide notes':'Notes'}</button>`;
     h+=`</div></div>`;
     h+=`<div class="item-actions">`;
@@ -1820,6 +1906,11 @@
     h+=`<button data-del="${it.id}" class="btn-icon del" title="Delete">×</button>`;
     h+=`</div>`;
     h+=`</div>`;
+    if(it._subs){
+      h+=`<div class="sub-panel">`;
+      subs.forEach((x,i)=>{ h+=`<div class="sub-line${x.d?' done':''}"><button data-subt="${it.id}|${i}" class="sub-box">${x.d?'✓':''}</button><span>${esc(x.t)}</span><button data-subdel="${it.id}|${i}" class="sub-del" aria-label="Remove">×</button></div>`; });
+      h+=`<div class="sub-new"><input data-subnew="${it.id}" type="text" placeholder="Add a step, press Enter" enterkeyhint="done"></div></div>`;
+    }
     if(it.body&&it._open) h+=`<div style="margin-top:10px; padding:10px 14px; background:var(--surface-0); border:1px solid var(--border); border-radius:8px; font-size:13px; line-height:1.6; white-space:pre-wrap; color:var(--text-secondary);">${esc(it.body)}</div>`;
     h+=`</div>`;
     return h;
@@ -1884,38 +1975,110 @@
   document.addEventListener('click',closeSnoozeMenu);
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSnoozeMenu(); });
 
-  function openCustomer(name){
-    const key=nameKey(name);
+  // ---------- Customer pages ----------
+  const DAY=86400000;
+  function lastTouched(list){
+    let t=0;
+    list.forEach(it=>{ t=Math.max(t,it.ts||0); if(it.doneAt) t=Math.max(t,dayjs(it.doneAt).valueOf()); });
+    return t;
+  }
+  function agoText(t){
+    if(!t) return 'never';
+    const d=Math.floor((dayjs(todayISO()).valueOf()-dayjs(dayjs(t).format('YYYY-MM-DD')).valueOf())/DAY);
+    return d<=0?'today':d===1?'yesterday':d+' days ago';
+  }
+  function openSheet(html,onBind){
+    let sh=$('sheet');
+    if(!sh){ sh=document.createElement('div'); sh.id='sheet'; document.body.appendChild(sh); }
+    sh.innerHTML=`<div class="sheet-inner">${html}</div>`;
+    sh.style.display='block'; document.body.style.overflow='hidden';
+    requestAnimationFrame(()=>sh.classList.add('show'));
+    onBind&&onBind(sh);
+  }
+  function closeSheet(){ const sh=$('sheet'); if(!sh) return; sh.classList.remove('show'); document.body.style.overflow=''; setTimeout(()=>{ sh.style.display='none'; },200); }
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+
+  function openCustomerIndex(){
+    const names=[...new Set([...custNames,...items.map(x=>x.customer).filter(Boolean).map(n=>canonCust.get(nameKey(n))||n)])];
+    const today=todayISO();
+    const rows=names.map(n=>{
+      const mine=items.filter(it=>nameKey(it.customer)===nameKey(n));
+      const open=mine.filter(it=>!it.done&&it.kind!=='doc');
+      return {n,open:open.length,overdue:open.filter(x=>x.due&&x.due<today).length,last:lastTouched(mine),total:mine.length};
+    }).sort((a,b)=>b.open-a.open||b.last-a.last||a.n.localeCompare(b.n));
+    const stale=r=>r.open>0&&r.last&&(Date.now()-r.last)>14*DAY;
+    let h=`<div class="sheet-top"><button class="sheet-back" data-close>✕</button><h3>🏢 Customers</h3><span></span></div>
+      <input id="ci-search" type="search" placeholder="Find a customer…" style="width:100%;margin-bottom:12px;">
+      <div id="ci-list">`+rows.map(r=>`<button class="ci-row" data-ci="${esc(r.n)}">
+        <span class="ci-avatar">${esc(r.n.slice(0,2).toUpperCase())}</span>
+        <span class="ci-main"><b>${esc(r.n)}</b><small>${r.total?'Last activity '+agoText(r.last):'No items yet'}${stale(r)?' · <em>needs attention</em>':''}</small></span>
+        <span class="ci-counts">${r.overdue?`<span class="ci-badge warn">${r.overdue} overdue</span>`:''}${r.open?`<span class="ci-badge">${r.open} open</span>`:''}</span>
+      </button>`).join('')+`</div>`;
+    openSheet(h,sh=>{
+      sh.querySelector('[data-close]').onclick=closeSheet;
+      sh.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>openCustomer(b.getAttribute('data-ci'),true));
+      $('ci-search').oninput=e=>{ const q=e.target.value.toLowerCase(); sh.querySelectorAll('.ci-row').forEach(r=>r.style.display=r.getAttribute('data-ci').toLowerCase().includes(q)?'':'none'); };
+    });
+  }
+
+  function openCustomer(name,fromIndex){
+    const key=nameKey(name), cname=canonCust.get(key)||name, today=todayISO();
     const mine=items.filter(it=>nameKey(it.customer)===key);
     const byDue=(a,b)=>((a.due||'9999')+(a.time||'99')).localeCompare((b.due||'9999')+(b.time||'99'));
     const open=mine.filter(it=>!it.done&&it.kind!=='doc').sort(byDue);
     const docs=mine.filter(it=>!it.done&&it.kind==='doc').sort((a,b)=>b.ts-a.ts);
-    const done=mine.filter(it=>it.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')||b.ts-a.ts).slice(0,5);
-    const people=[...new Set(mine.flatMap(it=>it.people||[]))];
-    const overdue=open.filter(it=>it.due&&it.due<todayISO()).length;
-    const row=(it,sub)=>`<div class="cv-item" data-cv="${it.id}">${it.priority==='high'&&!it.done?'<span style="color:#dc2626;">⚑</span> ':''}${esc(it.text)}${sub?`<div class="cv-sub">${sub}</div>`:''}</div>`;
-    const when=it=>[isSnoozed(it)?'💤 snoozed until '+dayjs(it.snoozedUntil).format('MMM D'):'',it.due?friendlyDate(it.due):'',it.time?fmtTime(it.time):'',kindMeta[it.kind]?kindMeta[it.kind].label:'',(it.people||[]).map(esc).join(', ')].filter(Boolean).join(' · ');
-    let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-        <div><h3 style="margin:0;font-size:18px;color:var(--text-primary);">🏢 ${esc(canonCust.get(key)||name)}</h3>
-        <div class="cv-sub">${open.length} open${overdue?` · <span style="color:var(--text-warning);font-weight:600;">${overdue} overdue</span>`:''}${people.length?' · '+people.map(esc).join(', '):''}</div></div>
-        <button id="cv-close" style="background:none;border:none;font-size:20px;color:var(--text-muted);padding:0 4px;">✕</button>
-      </div>`;
-    h+=`<div class="cv-section">Open</div>`+(open.length?open.map(it=>row(it,when(it))).join(''):`<div class="cv-sub">Nothing open.</div>`);
-    if(docs.length) h+=`<div class="cv-section">Notes &amp; docs</div>`+docs.map(it=>row(it,it.body?esc(it.body.slice(0,90))+(it.body.length>90?'…':''):'')).join('');
-    if(done.length) h+=`<div class="cv-section">Recently completed</div>`+done.map(it=>row(it,it.doneAt?'Done '+dayjs(it.doneAt).format('ddd, MMM D'):'Done')).join('');
-    h+=`<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
-        <button id="cv-add" class="btn-primary" style="flex:1;">+ Add item</button>
-        <button id="cv-filter" style="flex:1;">Show on board</button>
-      </div>`;
-    const overlay=$('day-preview');
-    $('day-preview-inner').innerHTML=h;
-    overlay.style.display='flex';
-    const close=()=>{overlay.style.display='none';};
-    $('cv-close').onclick=close;
-    overlay.onclick=e=>{if(e.target===overlay)close();};
-    $('day-preview-inner').querySelectorAll('[data-cv]').forEach(el=>el.onclick=()=>{close();openEdit(el.getAttribute('data-cv'));});
-    $('cv-filter').onclick=()=>{close();fCustomer=canonCust.get(key)||name;fPerson='';rebuildLinks();render();};
-    $('cv-add').onclick=()=>{close();setAddCustomer(canonCust.get(key)||name);customerEl.dataset.auto='';$('add-panel').style.display='';$('toggle-add').textContent='✕ Close';entryEl.focus();};
+    const done=mine.filter(it=>it.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')||b.ts-a.ts);
+    const peopleCount={}; mine.forEach(it=>(it.people||[]).forEach(p=>peopleCount[p]=(peopleCount[p]||0)+1));
+    const people=Object.keys(peopleCount).sort((a,b)=>peopleCount[b]-peopleCount[a]);
+    const overdue=open.filter(it=>it.due&&it.due<today).length;
+    const done30=done.filter(it=>it.doneAt&&dayjs(today).diff(dayjs(it.doneAt),'day')<=30).length;
+    const last=lastTouched(mine);
+    const sub=it=>[isSnoozed(it)?'💤 until '+dayjs(it.snoozedUntil).format('MMM D'):'',it.due?friendlyDate(it.due):'',it.time?fmtTime(it.time):'',kindMeta[it.kind]?kindMeta[it.kind].label:'',(it.people||[]).map(esc).join(', '),(it.subtasks||[]).length?`☑ ${it.subtasks.filter(x=>x.d).length}/${it.subtasks.length}`:''].filter(Boolean).join(' · ');
+    const row=(it,s2,cls='')=>`<div class="cp-item ${cls}" data-cv="${it.id}">${!it.done&&(it.kind!=='doc')?`<button class="cp-check" data-cpt="${it.id}" aria-label="Complete"></button>`:''}<div style="flex:1;min-width:0;"><div class="cp-title">${it.priority==='high'&&!it.done?'<span style="color:#dc2626;">⚑</span> ':''}${esc(it.text)}</div>${s2?`<div class="cv-sub">${s2}</div>`:''}</div></div>`;
+    const doneGroups={}; done.forEach(it=>{ const k=it.doneAt?dayjs(it.doneAt).format('MMMM YYYY'):'Earlier'; (doneGroups[k]=doneGroups[k]||[]).push(it); });
+    let h=`<div class="sheet-top"><button class="sheet-back" data-back>${fromIndex?'‹ Customers':'✕'}</button><span></span><button class="sheet-back" data-board>Show on board</button></div>
+      <div class="cp-hero"><span class="ci-avatar big">${esc(cname.slice(0,2).toUpperCase())}</span><div><h3>${esc(cname)}</h3><div class="cv-sub">Last activity ${agoText(last)}${open.length&&last&&Date.now()-last>14*DAY?' · <span style="color:var(--text-warning);font-weight:600;">needs attention</span>':''}</div></div></div>
+      <div class="cp-stats"><div><b>${open.length}</b><span>Open</span></div><div class="${overdue?'warn':''}"><b>${overdue}</b><span>Overdue</span></div><div><b>${done30}</b><span>Done 30d</span></div><div><b>${mine.length}</b><span>All time</span></div></div>
+      ${people.length?`<div class="cp-people">${people.map(p=>`<span class="tag" style="background:var(--surface-2);color:var(--text-secondary);">👤 ${esc(p)}</span>`).join('')}</div>`:''}
+      <div class="cp-add"><input id="cp-new" type="text" placeholder="Add for ${esc(cname)}…" enterkeyhint="done"><button id="cp-add-btn" class="btn-primary">Add</button></div>
+      <div class="cv-section">Open · ${open.length}</div>${open.length?open.map(it=>row(it,sub(it),it.due&&it.due<today?'late':'')).join(''):`<div class="cv-sub" style="padding:6px 2px;">Nothing open. 🎉</div>`}`;
+    if(docs.length) h+=`<div class="cv-section">Notes &amp; docs · ${docs.length}</div>`+docs.map(it=>row(it,it.body?esc(it.body.slice(0,140))+(it.body.length>140?'…':''):'')).join('');
+    if(done.length) h+=`<div class="cv-section">History · ${done.length} completed</div>`+Object.entries(doneGroups).map(([k,list])=>`<details class="cp-month"${k===dayjs(today).format('MMMM YYYY')?' open':''}><summary>${k} <span class="count">${list.length}</span></summary>${list.map(it=>row(it,(it.doneAt?'Done '+dayjs(it.doneAt).format('ddd, MMM D'):'Done')+(it.people&&it.people.length?' · '+it.people.map(esc).join(', '):''),'is-done')).join('')}</details>`).join('');
+    openSheet(h,sh=>{
+      sh.querySelector('[data-back]').onclick=()=>fromIndex?openCustomerIndex():closeSheet();
+      sh.querySelector('[data-board]').onclick=()=>{ closeSheet(); fCustomer=cname; fPerson=''; rebuildLinks(); render(); };
+      sh.querySelectorAll('[data-cv]').forEach(el=>el.onclick=e=>{ if(e.target.closest('[data-cpt]')) return; closeSheet(); openEdit(el.getAttribute('data-cv')); });
+      sh.querySelectorAll('[data-cpt]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); toggle(b.getAttribute('data-cpt')); openCustomer(cname,fromIndex); });
+      const add=()=>{
+        const v=$('cp-new').value.trim(); if(!v) return;
+        const pr=smartParse(v)||{};
+        newItem({text:pr.text||v,due:pr.due||'',time:pr.time||'',people:pr.people||[],customer:cname});
+        openCustomer(cname,fromIndex); const n=$('cp-new'); if(n) n.focus();
+      };
+      $('cp-add-btn').onclick=add;
+      $('cp-new').addEventListener('keydown',e=>{ if(e.key==='Enter') add(); });
+    });
+  }
+
+  // ---------- Excel export (CSV opens directly in Excel) ----------
+  function exportCsv(){
+    const q=v=>{ v=v==null?'':String(v); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+    const head=['Customer','Status','Type','Item','Due','Time','Priority','People','Checklist','Snoozed until','Notes','Created','Completed'];
+    const status=it=>it.done?'Done':isSnoozed(it)?'Snoozed':(it.due&&it.due<todayISO())?'Overdue':'Open';
+    const rank={Overdue:0,Open:1,Snoozed:2,Done:3};
+    const list=items.filter(it=>!fCustomer||nameKey(it.customer)===nameKey(fCustomer)).slice().sort((a,b)=>
+      (a.customer?0:1)-(b.customer?0:1)||(a.customer||'').localeCompare(b.customer||'')||rank[status(a)]-rank[status(b)]||(a.due||'9999').localeCompare(b.due||'9999'));
+    const lines=[head.map(q).join(',')].concat(list.map(it=>[
+      it.customer||'',status(it),(kindMeta[it.kind]||{}).label||it.kind,it.text,it.due||'',it.time?fmtTime(it.time):'',it.priority==='high'?'High':'Normal',
+      (it.people||[]).join('; '),(it.subtasks||[]).map(x=>(x.d?'[x] ':'[ ] ')+x.t).join('; '),isSnoozed(it)?it.snoozedUntil:'',it.body||'',
+      it.ts?dayjs(it.ts).format('YYYY-MM-DD'):'',it.done?(it.doneAt||''):''].map(q).join(',')));
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`AG-Briefing-${fCustomer?fCustomer.replace(/\W+/g,'-')+'-':''}${todayISO()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(`📗 Exported ${list.length} items${fCustomer?' for '+esc(fCustomer):''}`,[],3000);
   }
 
   // Phones/iPad: press and hold the ⠿ handle, then drag up or down to reorder.
@@ -2017,6 +2180,11 @@
     if('ontouchstart' in window) document.querySelectorAll('.item-row').forEach(bindSwipe);
     document.querySelectorAll('[data-zz]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openSnoozeMenu(b.getAttribute('data-zz'),b); });
     document.querySelectorAll('[data-unsnooze]').forEach(b=>b.onclick=()=>snoozeTo(b.getAttribute('data-unsnooze'),''));
+    document.querySelectorAll('[data-subs]').forEach(b=>b.onclick=()=>{ const it=items.find(x=>x.id===b.getAttribute('data-subs')); if(!it) return; it._subs=!it._subs; render(); if(it._subs){ const inp=document.querySelector(`[data-subnew="${it.id}"]`); if(inp&&!(it.subtasks||[]).length) inp.focus(); } });
+    document.querySelectorAll('[data-subt]').forEach(b=>b.onclick=()=>{ const [id,i]=b.getAttribute('data-subt').split('|'); const it=items.find(x=>x.id===id); if(!it) return; const st=it.subtasks[+i]; st.d=!st.d; buzz(); saveItem(it); render();
+      if(it.subtasks.every(x=>x.d)&&!it.done&&(it.kind==='todo'||it.kind==='reminder'||it.kind==='meeting')) toast('All steps done ✓',[['Complete item',()=>toggle(id)]]); });
+    document.querySelectorAll('[data-subdel]').forEach(b=>b.onclick=()=>{ const [id,i]=b.getAttribute('data-subdel').split('|'); const it=items.find(x=>x.id===id); if(!it) return; it.subtasks.splice(+i,1); saveItem(it); render(); });
+    document.querySelectorAll('[data-subnew]').forEach(inp=>inp.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const t=inp.value.trim(); if(!t) return; const id=inp.getAttribute('data-subnew'); const it=items.find(x=>x.id===id); if(!it) return; it.subtasks=(it.subtasks||[]).concat([{t,d:false}]); saveItem(it); render(); const n=document.querySelector(`[data-subnew="${id}"]`); if(n) n.focus(); }));
     document.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>togglePin(b.getAttribute('data-pin')));
     // Phones: tap a row to reveal its buttons; tap again (or another row) to hide them.
     document.querySelectorAll('.item-row').forEach(row=>row.addEventListener('click',e=>{
@@ -2391,6 +2559,8 @@
   $('btn-print').onclick=()=>{ setMenu(false); printBriefing(); };
   $('btn-email').onclick=()=>{ setMenu(false); emailBriefing(); };
   $('btn-recap').onclick=()=>{ setMenu(false); weeklyRecap(); };
+  $('btn-csv').onclick=()=>{ setMenu(false); exportCsv(); };
+  $('btn-customers').onclick=()=>openCustomerIndex();
 
   // Voice quick-add: fills the add box; the user reviews and taps Add.
   const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -2460,6 +2630,12 @@
     if(editModal.style.display!=='none') editModal.style.display='none';
     if($('day-preview').style.display!=='none') $('day-preview').style.display='none';
   });
+  const fab=document.createElement('button'); fab.id='fab'; fab.setAttribute('aria-label','Add item'); fab.textContent='+';
+  document.body.appendChild(fab);
+  fab.onclick=()=>{ buzz(); $('add-panel').style.display=''; $('toggle-add').textContent='✕ Close'; window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>entryEl.focus(),250); };
+  const topbar=$('topbar');
+  window.addEventListener('scroll',()=>topbar.classList.toggle('scrolled',window.scrollY>4),{passive:true});
+
   // Pull down at the top of the page to refresh (mainly for the home-screen app).
   (function(){
     const ind=document.createElement('div'); ind.id='ptr'; ind.innerHTML='<span>↻</span>'; document.body.appendChild(ind);
