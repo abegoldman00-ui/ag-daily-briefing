@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="AG Briefing">
   <meta name="theme-color" content="#2563eb">
-  <meta name="app-version" content="2026-09-25.5">
+  <meta name="app-version" content="2026-12-17.1">
   <title>AG Daily Briefing</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="favicon.svg">
@@ -517,6 +517,10 @@
     .swipe-bg { position: absolute; border-radius: var(--radius); background: #9ca3af; color: #fff; display: flex; align-items: center; padding-left: 18px; box-sizing: border-box; font-weight: 600; font-size: 14px; transition: background-color .15s ease; }
     .swipe-bg.armed { background: #16a34a; }
     .item-row.swiping { z-index: 1; }
+    #snooze-menu { position: absolute; z-index: 300; min-width: 180px; }
+    #snooze-menu .zz-pick { display: flex; gap: 6px; padding: 6px; }
+    #snooze-menu .zz-pick input { flex: 1; min-width: 0; }
+    .snooze-tag { font-size: 11px; font-weight: 600; color: #6d28d9; background: #ede9fe; padding: 2px 8px; border-radius: 10px; }
     .autofilled { border-color: var(--text-accent) !important; animation: autofill 1.2s ease; }
     @keyframes autofill { 0% { background: var(--bg-accent); box-shadow: 0 0 0 3px rgba(37,99,235,.25); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
     .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 190px; display: flex; flex-direction: column; padding: 6px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); animation: fadeIn .15s ease; }
@@ -629,6 +633,7 @@
     </div>
 
     <div id="briefing-panel" style="display:none; margin-bottom:10px;"></div>
+    <div id="weekly-panel" style="display:none; margin-bottom:10px;"></div>
 
     <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; align-items:center;">
       <div style="position:relative; flex:1; min-width:120px;">
@@ -645,6 +650,7 @@
       <button data-filter="today" class="fbtn">Today</button>
       <button data-filter="meeting" class="fbtn">Meetings</button>
       <button data-filter="doc" class="fbtn">Docs</button>
+      <button data-filter="snoozed" id="fbtn-snoozed" class="fbtn" style="display:none;">💤 Snoozed</button>
       <button id="clearlinks" style="display:none; font-size:12px; padding:6px 16px; border-radius:20px; color:var(--text-warning);">Clear filter</button>
       <div style="margin-left:auto;">
         <div class="view-toggle">
@@ -670,7 +676,8 @@
       </div>
       <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
         <input id="people" type="text" placeholder="People (comma-separated)" style="flex:1; min-width:140px;" />
-        <input id="customer" type="text" placeholder="Customer" list="custlist" style="flex:1; min-width:140px;" />
+        <select id="customer" style="flex:1; min-width:140px;" aria-label="Customer"><option value="">No customer</option><option value="__new__">+ New customer…</option></select>
+        <input id="customer-new" type="text" placeholder="New customer name" style="flex:1; min-width:140px; display:none;" />
         <datalist id="custlist"></datalist>
         <input id="due" type="date" style="width:150px;" title="Due date" />
         <input id="itime" type="time" style="width:110px;" title="Time (optional)" />
@@ -748,26 +755,88 @@
     appEl.style.display = 'block';
     document.getElementById('date-subtitle').textContent = dayjs().format('dddd, MMMM D, YYYY');
     if(USE_SUPABASE) await migrateLocalToSupabase();
+    if(USE_SUPABASE) await loadCustomers();
     load();
     if(USE_SUPABASE) loadBriefings();
   }
-  function showAuth() { authScreen.style.display = ''; appEl.style.display = 'none'; briefs=[]; const bp=document.getElementById('briefing-panel'); if(bp){bp.innerHTML='';bp.style.display='none';} }
+  function showAuth() {
+    authScreen.style.display = ''; appEl.style.display = 'none'; briefs=[]; weekBriefs=[];
+    ['briefing-panel','weekly-panel'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.innerHTML=''; el.style.display='none'; } });
+  }
 
   let briefs=[], briefOpen=true, pastOpen=false;
   try{ briefOpen=localStorage.getItem('agbriefing:briefOpen')!=='0'; }catch(e){}
   function easternToday(){
     return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   }
+  let weekBriefs=[], weekOpen=null, weekPastOpen=false;
   async function loadBriefings(){
     if(!USE_SUPABASE||!session) return;
-    const { data, error } = await supabase
-      .from('briefings')
-      .select('briefing_date, content, created_at')
-      .order('briefing_date', { ascending: false })
-      .limit(7);
-    if(error){ console.error('briefings error:', error); return; }
-    briefs=data||[];
-    renderBriefingPanel();
+    const [daily, weekly] = await Promise.all([
+      supabase.from('briefings').select('briefing_date, content, created_at')
+        .eq('kind','daily').order('briefing_date', { ascending: false }).limit(7),
+      supabase.from('briefings').select('briefing_date, content, created_at')
+        .eq('kind','weekly').order('briefing_date', { ascending: false }).limit(4)
+    ]);
+    if(daily.error) console.error('briefings error:', daily.error);
+    else { briefs=daily.data||[]; renderBriefingPanel(); }
+    if(weekly.error) console.error('weekly briefings error:', weekly.error);
+    else { weekBriefs=weekly.data||[]; renderWeeklyPanel(); }
+  }
+
+  // Week in review: open by default Friday through Sunday (Eastern), collapsed otherwise.
+  function renderWeeklyPanel(){
+    const panel=document.getElementById('weekly-panel');
+    if(!weekBriefs.length){ panel.style.display='none'; panel.innerHTML=''; return; }
+    if(weekOpen===null){
+      const wd=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short'}).format(new Date());
+      weekOpen=['Fri','Sat','Sun'].includes(wd);
+    }
+    panel.style.display='';
+    panel.innerHTML='';
+    const card=document.createElement('div');
+    card.style.cssText='background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow-sm);overflow:hidden;';
+    const latest=weekBriefs[0];
+    const head=document.createElement('button');
+    head.style.cssText='display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:none;padding:0;text-align:left;cursor:pointer;';
+    const title=document.createElement('span');
+    title.style.cssText='font-size:14px;font-weight:600;color:var(--text-primary);';
+    title.textContent='Week in review · '+dayjs(latest.briefing_date).format('ddd, MMM D');
+    const arrow=document.createElement('span');
+    arrow.textContent=weekOpen?'▾':'▸';
+    arrow.style.color='var(--text-muted)';
+    head.append(title,arrow);
+    head.onclick=()=>{ weekOpen=!weekOpen; renderWeeklyPanel(); };
+    card.appendChild(head);
+    if(weekOpen){
+      const body=document.createElement('div');
+      body.textContent=latest.content;
+      body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--text-secondary);margin-top:10px;';
+      card.appendChild(body);
+      const past=weekBriefs.slice(1);
+      if(past.length){
+        const link=document.createElement('button');
+        link.textContent=(weekPastOpen?'Hide past reviews':'Past reviews')+' ('+past.length+')';
+        link.style.cssText='background:none;border:none;padding:0;margin-top:10px;font-size:12px;color:var(--text-accent);cursor:pointer;';
+        link.onclick=()=>{ weekPastOpen=!weekPastOpen; renderWeeklyPanel(); };
+        card.appendChild(link);
+        if(weekPastOpen){
+          past.forEach(b=>{
+            const det=document.createElement('details');
+            det.style.cssText='margin-top:6px;border-top:1px solid var(--border);padding-top:6px;';
+            const sum=document.createElement('summary');
+            sum.textContent='Week of '+dayjs(b.briefing_date).format('MMM D');
+            sum.style.cssText='font-size:12px;font-weight:600;cursor:pointer;color:var(--text-primary);';
+            const pre=document.createElement('div');
+            pre.textContent=b.content;
+            pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;color:var(--text-secondary);margin-top:6px;';
+            det.append(sum,pre);
+            card.appendChild(det);
+          });
+        }
+      }
+    }
+    panel.appendChild(card);
   }
   function renderBriefingPanel(msg){
     const panel=document.getElementById('briefing-panel');
@@ -899,6 +968,9 @@
   };
 
   function todayISO(){ return dayjs().format('YYYY-MM-DD'); }
+  const etDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));
+  // Snoozed: hidden from the main list until the day after snoozed_until (Eastern time).
+  const isSnoozed=it=>!it.done&&!!it.snoozedUntil&&it.snoozedUntil>easternToday();
   function parsePeople(s){ return (s||'').split(',').map(x=>x.trim()).filter(Boolean); }
 
   // People and customers match regardless of capitalization or extra spaces.
@@ -906,6 +978,45 @@
   // ALL CAPS over all lowercase, then the most used; all-lowercase names get capitalized.
   const nameKey=s=>(s||'').trim().replace(/\s+/g,' ').toLowerCase();
   let canonPeople=new Map(), canonCust=new Map(), personCust=new Map();
+  let custNames=[];
+  const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
+
+  async function loadCustomers(){
+    if(!USE_SUPABASE||!session) return;
+    const { data, error } = await supabase.from('customers').select('name').order('name');
+    if(error){ console.error('customers error:', error); return; }
+    custNames=(data||[]).map(r=>r.name);
+    readQueue().filter(op=>op.op==='customer').forEach(op=>{ if(!custNames.some(n=>nameKey(n)===nameKey(op.name))) custNames.push(op.name); });
+    custNames.sort(byName);
+  }
+  // Adds a customer to the customers table (if it isn't there yet) so it shows in the dropdowns.
+  async function ensureCustomer(name){
+    if(!name||custNames.some(n=>nameKey(n)===nameKey(name))) return;
+    custNames.push(name); custNames.sort(byName);
+    if(!USE_SUPABASE) return;
+    const { error } = await supabase.from('customers').insert({ name });
+    if(error && error.code!=='23505'){ console.error('customer insert error:', error); enqueue({op:'customer',id:'customer:'+nameKey(name),name}); }
+  }
+  function customerOptions(){ return [...new Set([...canonCust.values()])].sort(byName); }
+  // Fills a customer <select>: No customer, every customer, then "+ New customer…".
+  function fillCustomerSelect(sel,selected){
+    const names=customerOptions();
+    if(selected&&!names.some(n=>nameKey(n)===nameKey(selected))) names.push(selected);
+    const pick=selected?(names.find(n=>nameKey(n)===nameKey(selected))||''):'';
+    sel.innerHTML='<option value="">No customer</option>'
+      +names.map(n=>`<option value="${esc(n)}"${n===pick?' selected':''}>${esc(n)}</option>`).join('')
+      +'<option value="__new__">+ New customer…</option>';
+    if(pick) sel.value=pick;
+  }
+  // Reads a customer <select> plus its "new customer" text box.
+  function readCustomer(sel,box){ return sel.value==='__new__' ? box.value.trim().replace(/\s+/g,' ') : sel.value; }
+  // Sets the add form's customer: picks a known one, or opens the new-customer box for an unknown name.
+  function setAddCustomer(name){
+    const box=$('customer-new');
+    const known=name?customerOptions().find(n=>nameKey(n)===nameKey(name)):'';
+    if(known||!name){ fillCustomerSelect(customerEl,known||''); box.style.display='none'; box.value=''; }
+    else { customerEl.value='__new__'; box.style.display=''; box.value=name; }
+  }
   function titleCase(s){ return s.replace(/\b[a-z]/g,c=>c.toUpperCase()); }
   const caseRank=s=>(/[A-Z]/.test(s)&&/[a-z]/.test(s))?2:/[A-Z]/.test(s)?1:0;
   function pickCanonical(counts){
@@ -924,6 +1035,7 @@
     items.forEach(it=>{ (it.people||[]).forEach(p=>tally(pc,p)); tally(cc,it.customer); });
     canonPeople=new Map([...pc].map(([k,c])=>[k,pickCanonical(c)]));
     canonCust=new Map([...cc].map(([k,c])=>[k,pickCanonical(c)]));
+    custNames.forEach(n=>canonCust.set(nameKey(n),n));
 
     // Each person's usual customer: seen together on 2+ items and on 70%+ of
     // that person's items that have a customer. Otherwise no guess.
@@ -1034,7 +1146,9 @@
             ts: new Date(row.created_at).getTime(), people: row.people || [],
             customer: row.customer || '', priority: row.priority,
             due: row.due || '', meta: dm.meta, body: row.body || '',
-            repeat: dm.repeat, time: dm.time, doneAt: dm.doneAt, sortOrder: row.sort_order || 0
+            repeat: dm.repeat, time: dm.time, sortOrder: row.sort_order || 0,
+            doneAt: row.done_at ? etDate(row.done_at) : dm.doneAt,
+            snoozedUntil: row.snoozed_until || ''
           };
         });
       }
@@ -1118,7 +1232,8 @@
     return {
       id: it.id, kind: it.kind, text: it.text, body: it.body || null,
       meta: encodeMeta(it) || null, people: it.people || [], customer: it.customer || null,
-      priority: it.priority, due: it.due || null, done: it.done
+      priority: it.priority, due: it.due || null, done: it.done,
+      snoozed_until: it.snoozedUntil || null
     };
   }
   function updateSyncBadge(){
@@ -1134,10 +1249,10 @@
     flushing=true;
     try{
       for(const op of readQueue()){
-        const res = op.op==='save'
-          ? await supabase.from('items').upsert(op.row)
+        const res = op.op==='save' ? await supabase.from('items').upsert(op.row)
+          : op.op==='customer' ? await supabase.from('customers').insert({ name: op.name })
           : await supabase.from('items').delete().eq('id',op.id);
-        if(res.error) break;
+        if(res.error && !(op.op==='customer'&&res.error.code==='23505')) break;
         writeQueue(readQueue().filter(x=>!(x.id===op.id&&x.qts===op.qts)));
       }
     } finally { flushing=false; }
@@ -1284,7 +1399,17 @@
       el.dataset.auto=val?'1':'';
     };
     const guess=parsed.customer||inferCustomer(parsed.people.concat(parsePeople(peopleEl.value)));
-    fill(customerEl, guess ? canonName(canonCust,guess) : '');
+    const want=guess?canonName(canonCust,guess):'';
+    const box=$('customer-new');
+    const current=readCustomer(customerEl,box);
+    if((current===''&&customerEl.value!=='__new__')||customerEl.dataset.auto==='1'){
+      if(nameKey(current)!==nameKey(want)){
+        setAddCustomer(want);
+        const shown=customerEl.value==='__new__'?box:customerEl;
+        if(want){ shown.classList.remove('autofilled'); void shown.offsetWidth; shown.classList.add('autofilled'); }
+      }
+      customerEl.dataset.auto=want?'1':'';
+    }
     fill(peopleEl, canonPeopleList(parsed.people).join(', '));
     fill(dueEl, canDue?parsed.due:'');
     fill($('itime'), canDue?parsed.time:'');
@@ -1300,7 +1425,7 @@
     const canDue=(k==='todo'||k==='reminder'||k==='meeting');
     const it={id,text,kind:k,done:false,ts:Date.now(),
       people:canonPeopleList(parsePeople(peopleEl.value).concat(parsed.people)),
-      customer:canonName(canonCust,customerEl.value.trim()||parsed.customer||inferCustomer(parsePeople(peopleEl.value))),
+      customer:canonName(canonCust,readCustomer(customerEl,$('customer-new'))||parsed.customer||inferCustomer(parsePeople(peopleEl.value))),
       priority:prioEl.value,
       due:canDue?(dueEl.value||parsed.due):'',
       time:canDue?($('itime').value||parsed.time):'',
@@ -1309,22 +1434,42 @@
       repeat:repeatEl.checked?'weekly':'',
       sortOrder:maxOrder+1};
     items.push(it);
-    entryEl.value='';mtimeEl.value='';docbodyEl.value='';peopleEl.value='';customerEl.value='';dueEl.value='';$('itime').value='';[customerEl,peopleEl,dueEl,$('itime')].forEach(el=>{el.dataset.auto='';el.classList.remove('autofilled');});prioEl.value='normal';repeatEl.checked=false;
+    if(it.customer) ensureCustomer(it.customer);
+    setAddCustomer('');
+    entryEl.value='';mtimeEl.value='';docbodyEl.value='';peopleEl.value='';dueEl.value='';$('itime').value='';[customerEl,$('customer-new'),peopleEl,dueEl,$('itime')].forEach(el=>{el.dataset.auto='';el.classList.remove('autofilled');});prioEl.value='normal';repeatEl.checked=false;
     saveItem(it); rebuildLinks(); render();
   }
 
   function toggle(id){
     const it=items.find(x=>x.id===id);
     if(!it) return;
+    const prev={done:it.done,doneAt:it.doneAt,due:it.due};
+    const undo=()=>{ Object.assign(it,prev); saveItem(it); render(); };
     if(it.repeat==='weekly' && !it.done && it.due){
       it.due=dayjs(it.due).add(7,'day').format('YYYY-MM-DD');
       saveItem(it); render();
+      toast(`✓ Done · next on ${dayjs(it.due).format('ddd, MMM D')}`,[['Undo',undo]]);
     } else {
       it.done=!it.done;
       it.doneAt=it.done?todayISO():'';
       saveItem(it); render();
-      if(it.done && it.kind!=='doc') showFollowUp(it);
+      if(it.done) showDoneToast(it,undo);
     }
+  }
+
+  // One toast at a time at the bottom of the screen. actions: [[label, fn] or plain text, ...]
+  function toast(html,actions,ms){
+    if(undoTimer) clearTimeout(undoTimer);
+    undoItem=null;
+    undoContainer.innerHTML=`<div class="undo-toast"><span>${html}</span>`
+      +(actions||[]).map((a,i)=>typeof a==='string'?`<span style="color:var(--text-muted);">${a}</span>`
+        :`<button data-ta="${i}"${/^\d/.test(a[0])?' class="fu-btn"':''}>${a[0]}</button>`).join('')+`</div>`;
+    undoContainer.querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>{
+      if(undoTimer) clearTimeout(undoTimer);
+      undoContainer.innerHTML='';
+      actions[+b.getAttribute('data-ta')][1]();
+    });
+    undoTimer=setTimeout(()=>{ undoContainer.innerHTML=''; },ms||5000);
   }
 
   function newItem(fields){
@@ -1340,27 +1485,20 @@
     return it;
   }
 
-  function showFollowUp(it){
-    if(undoTimer) clearTimeout(undoTimer);
-    undoItem=null;
-    undoContainer.innerHTML=`<div class="undo-toast">✓ Done · Follow up?
-      <button class="fu-btn" data-fu="3">3 days</button>
-      <button class="fu-btn" data-fu="7">1 week</button>
-      <button class="fu-x" data-fu="0" aria-label="No follow-up">✕</button></div>`;
-    undoContainer.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{
-      const n=parseInt(b.getAttribute('data-fu'),10);
-      if(undoTimer) clearTimeout(undoTimer);
-      if(!n){ undoContainer.innerHTML=''; return; }
+  // "Done · Undo" for 5 seconds, with one-tap follow-ups for real tasks.
+  function showDoneToast(it,undo){
+    const followUp=n=>()=>{
       const due=dayjs(todayISO()).add(n,'day');
       newItem({
         text:'Follow up: '+it.text.replace(/^(follow up:\s*)+/i,''),
         people:(it.people||[]).slice(), customer:it.customer||'',
         due:due.format('YYYY-MM-DD')
       });
-      undoContainer.innerHTML=`<div class="undo-toast">Follow-up added for ${due.format('ddd, MMM D')}</div>`;
-      undoTimer=setTimeout(()=>{ undoContainer.innerHTML=''; },2500);
-    });
-    undoTimer=setTimeout(()=>{ undoContainer.innerHTML=''; },8000);
+      toast(`Follow-up added for ${due.format('ddd, MMM D')}`,[],2500);
+    };
+    const actions=[['Undo',undo]];
+    if(it.kind!=='doc') actions.push('· Follow up:',['3 days',followUp(3)],['1 week',followUp(7)]);
+    toast('✓ Done',actions);
   }
 
   function confirmDel(id){
@@ -1435,7 +1573,8 @@
       <label>People (comma-separated)</label>
       <input id="ed-people" type="text" value="${esc((it.people||[]).join(', '))}" />
       <label>Customer</label>
-      <input id="ed-customer" type="text" value="${esc(it.customer)}" list="custlist" />
+      <select id="ed-customer"></select>
+      <input id="ed-customer-new" type="text" placeholder="New customer name" style="display:none; margin-top:6px;" />
       <label>Meeting time / location</label>
       <input id="ed-meta" type="text" value="${esc(it.meta)}" />
       <label>Notes</label>
@@ -1445,6 +1584,8 @@
         <button id="ed-save" class="btn-primary">Save</button>
       </div>
     </div>`;
+    fillCustomerSelect($('ed-customer'),it.customer);
+    $('ed-customer').onchange=()=>{ const box=$('ed-customer-new'); const isNew=$('ed-customer').value==='__new__'; box.style.display=isNew?'':'none'; if(isNew) box.focus(); };
     editModal.style.display='flex';
     document.getElementById('ed-cancel').onclick=()=>{editModal.style.display='none';};
     editModal.onclick=(e)=>{if(e.target===editModal)editModal.style.display='none';};
@@ -1456,7 +1597,8 @@
       it.time=document.getElementById('ed-time').value;
       it.repeat=document.getElementById('ed-repeat').checked?'weekly':'';
       it.people=canonPeopleList(parsePeople(document.getElementById('ed-people').value));
-      it.customer=canonName(canonCust,document.getElementById('ed-customer').value);
+      it.customer=canonName(canonCust,readCustomer($('ed-customer'),$('ed-customer-new')));
+      if(it.customer) ensureCustomer(it.customer);
       it.meta=document.getElementById('ed-meta').value.trim();
       it.body=document.getElementById('ed-body').value.trim();
       editModal.style.display='none';
@@ -1466,13 +1608,13 @@
 
   function rebuildLinks(){
     buildCanonical();
-    const ppl=new Set(canonPeople.values()),cust=new Set(canonCust.values());
+    const ppl=new Set(canonPeople.values()),cust=new Set(customerOptions());
     if(fPerson) fPerson=canonPeople.get(nameKey(fPerson))||'';
     if(fCustomer) fCustomer=canonCust.get(nameKey(fCustomer))||'';
-    const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
     fPersonEl.innerHTML='<option value="">Person: all</option>'+[...ppl].sort(byName).map(p=>`<option value="${esc(p)}"${p===fPerson?' selected':''}>${esc(p)}</option>`).join('');
     fCustomerEl.innerHTML='<option value="">Customer: all</option>'+[...cust].sort(byName).map(c=>`<option value="${esc(c)}"${c===fCustomer?' selected':''}>${esc(c)}</option>`).join('');
     custlist.innerHTML=[...cust].sort(byName).map(c=>`<option value="${esc(c)}">`).join('');
+    if(customerEl.value!=='__new__') fillCustomerSelect(customerEl,customerEl.value);
     clearLinksEl.style.display=(fPerson||fCustomer)?'':'none';
   }
 
@@ -1484,7 +1626,12 @@
 
   function render(){
     const today=todayISO();
-    let shown=items.filter(x=>!x.done);
+    const snoozedCount=items.filter(isSnoozed).length;
+    if(filter==='snoozed'&&!snoozedCount) filter='all';
+    const snoozeChip=$('fbtn-snoozed');
+    snoozeChip.style.display=snoozedCount?'':'none';
+    snoozeChip.textContent='💤 Snoozed ('+snoozedCount+')';
+    let shown=filter==='snoozed' ? items.filter(isSnoozed) : items.filter(x=>!x.done&&!isSnoozed(x));
     if(filter==='open') shown=shown.filter(x=>x.kind!=='doc');
     else if(filter==='today') shown=shown.filter(x=>x.due===today || isOverdueOrToday(x));
     else if(filter==='meeting') shown=shown.filter(x=>x.kind==='meeting');
@@ -1500,15 +1647,15 @@
       b.style.borderColor=on?'var(--text-accent)':'';
     });
 
-    const openTasks=items.filter(x=>!x.done&&(x.kind==='todo'||x.kind==='reminder')).length;
-    const overdue=items.filter(isOverdueOrToday).length;
+    const openTasks=items.filter(x=>!x.done&&!isSnoozed(x)&&(x.kind==='todo'||x.kind==='reminder')).length;
+    const overdue=items.filter(x=>isOverdueOrToday(x)&&!isSnoozed(x)).length;
     const meetings=items.filter(x=>x.kind==='meeting'&&!x.done).length;
     const docs=items.filter(x=>x.kind==='doc').length;
     statsEl.innerHTML=[['Open tasks',openTasks,'var(--text-accent)'],['Due / overdue',overdue,overdue>0?'var(--text-warning)':'var(--text-primary)'],['Meetings',meetings,'var(--text-pro)'],['Docs / notes',docs,'var(--text-secondary)']]
       .map(([l,v,c])=>`<div class="stat-card"><div class="stat-label">${l}</div><div class="stat-value" style="color:${c};">${v}</div></div>`).join('');
 
     if(shown.length===0){
-      const note=(fPerson||fCustomer||searchQ)?'No items match this filter.':'Nothing here yet. Add your first item above.';
+      const note=(fPerson||fCustomer||searchQ)?'No items match this filter.':snoozedCount?'All clear. Snoozed items are under 💤 Snoozed.':'Nothing here yet. Add your first item above.';
       listEl.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><p>${note}</p></div>`;
     } else {
       let html='';
@@ -1589,6 +1736,7 @@
     if(it.customer) h+=`<span data-fc="${esc(it.customer)}" class="tag" style="background:var(--bg-success); color:var(--text-success); cursor:pointer;">${esc(it.customer)}</span>`;
     (it.people||[]).forEach(p=>h+=`<span data-fp="${esc(p)}" class="tag" style="background:var(--surface-2); color:var(--text-secondary); cursor:pointer;">${esc(p)}</span>`);
     if(it.repeat==='weekly') h+=`<span class="repeat-badge">↻ Weekly</span>`;
+    if(isSnoozed(it)) h+=`<span class="snooze-tag">💤 until ${dayjs(it.snoozedUntil).format('ddd, MMM D')}</span>`;
     if(it.body) h+=`<button data-expand="${it.id}" class="btn-ghost" style="font-size:11px; padding:1px 6px; color:var(--text-accent);">${it._open?'Hide notes':'Notes'}</button>`;
     h+=`</div></div>`;
     h+=`<div class="item-actions">`;
@@ -1596,6 +1744,8 @@
       h+=`<button data-snooze="${it.id}|1" class="btn-icon" title="Push to tomorrow" style="font-size:11px;">+1d</button>`;
       h+=`<button data-snooze="${it.id}|7" class="btn-icon" title="Push a week" style="font-size:11px;">+1w</button>`;
     }
+    if(isSnoozed(it)) h+=`<button data-unsnooze="${it.id}" class="btn-icon" title="Unsnooze" style="font-size:11px; width:auto; padding:0 8px; color:#6d28d9;">Unsnooze</button>`;
+    else if(!it.done&&(it.kind==='todo'||it.kind==='reminder')) h+=`<button data-zz="${it.id}" class="btn-icon" title="Snooze" aria-label="Snooze">💤</button>`;
     h+=`<button data-edit="${it.id}" class="btn-icon" title="Edit">✎</button>`;
     h+=`<button data-del="${it.id}" class="btn-icon del" title="Delete">×</button>`;
     h+=`</div>`;
@@ -1604,6 +1754,47 @@
     h+=`</div>`;
     return h;
   }
+
+  function snoozeTo(id,date){
+    const it=items.find(x=>x.id===id);
+    if(!it) return;
+    const prev=it.snoozedUntil||'';
+    it.snoozedUntil=date;
+    saveItem(it); render();
+    if(date){
+      toast(`💤 Snoozed until ${dayjs(date).format('ddd, MMM D')}`,[['Undo',()=>{ it.snoozedUntil=prev; saveItem(it); render(); }]]);
+    }
+  }
+
+  function closeSnoozeMenu(){ const m=$('snooze-menu'); if(m) m.remove(); }
+  function openSnoozeMenu(id,btn){
+    closeSnoozeMenu();
+    const base=dayjs(easternToday());
+    let nextMon=base.add(1,'day'); while(nextMon.day()!==1) nextMon=nextMon.add(1,'day');
+    const opts=[['Tomorrow',base.add(1,'day')],['Next Monday',nextMon],['1 week',base.add(7,'day')]];
+    const menu=document.createElement('div');
+    menu.id='snooze-menu'; menu.className='menu'; menu.style.position='absolute';
+    menu.innerHTML=opts.map(([label,d],i)=>`<button data-zzo="${d.format('YYYY-MM-DD')}">${label} <span style="color:var(--text-muted);font-size:12px;">${d.format('ddd, MMM D')}</span></button>`).join('')
+      +`<button data-zzpick>Pick a date…</button>`;
+    document.body.appendChild(menu);
+    const r=btn.getBoundingClientRect(), mw=menu.offsetWidth, mh=menu.offsetHeight;
+    menu.style.left=(window.scrollX+Math.max(8,Math.min(r.right-mw,document.documentElement.clientWidth-mw-8)))+'px';
+    menu.style.top=(window.scrollY+(r.bottom+6+mh>window.innerHeight ? Math.max(8,r.top-6-mh) : r.bottom+6))+'px';
+    menu.querySelectorAll('[data-zzo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeSnoozeMenu(); snoozeTo(id,b.getAttribute('data-zzo')); });
+    menu.querySelector('[data-zzpick]').onclick=e=>{
+      e.stopPropagation();
+      const pick=document.createElement('div');
+      pick.className='zz-pick';
+      pick.innerHTML=`<input type="date" min="${base.add(1,'day').format('YYYY-MM-DD')}" value="${base.add(2,'day').format('YYYY-MM-DD')}"><button class="btn-primary" style="text-align:center;">Snooze</button>`;
+      e.currentTarget.replaceWith(pick);
+      const input=pick.querySelector('input');
+      pick.querySelector('button').onclick=ev=>{ ev.stopPropagation(); if(input.value>easternToday()){ closeSnoozeMenu(); snoozeTo(id,input.value); } };
+      input.focus();
+    };
+    menu.addEventListener('click',e=>e.stopPropagation());
+  }
+  document.addEventListener('click',closeSnoozeMenu);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSnoozeMenu(); });
 
   function openCustomer(name){
     const key=nameKey(name);
@@ -1615,7 +1806,7 @@
     const people=[...new Set(mine.flatMap(it=>it.people||[]))];
     const overdue=open.filter(it=>it.due&&it.due<todayISO()).length;
     const row=(it,sub)=>`<div class="cv-item" data-cv="${it.id}">${it.priority==='high'&&!it.done?'<span style="color:#dc2626;">⚑</span> ':''}${esc(it.text)}${sub?`<div class="cv-sub">${sub}</div>`:''}</div>`;
-    const when=it=>[it.due?friendlyDate(it.due):'',it.time?fmtTime(it.time):'',kindMeta[it.kind]?kindMeta[it.kind].label:'',(it.people||[]).map(esc).join(', ')].filter(Boolean).join(' · ');
+    const when=it=>[isSnoozed(it)?'💤 snoozed until '+dayjs(it.snoozedUntil).format('MMM D'):'',it.due?friendlyDate(it.due):'',it.time?fmtTime(it.time):'',kindMeta[it.kind]?kindMeta[it.kind].label:'',(it.people||[]).map(esc).join(', ')].filter(Boolean).join(' · ');
     let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
         <div><h3 style="margin:0;font-size:18px;color:var(--text-primary);">🏢 ${esc(canonCust.get(key)||name)}</h3>
         <div class="cv-sub">${open.length} open${overdue?` · <span style="color:var(--text-warning);font-weight:600;">${overdue} overdue</span>`:''}${people.length?' · '+people.map(esc).join(', '):''}</div></div>
@@ -1636,7 +1827,7 @@
     overlay.onclick=e=>{if(e.target===overlay)close();};
     $('day-preview-inner').querySelectorAll('[data-cv]').forEach(el=>el.onclick=()=>{close();openEdit(el.getAttribute('data-cv'));});
     $('cv-filter').onclick=()=>{close();fCustomer=canonCust.get(key)||name;fPerson='';rebuildLinks();render();};
-    $('cv-add').onclick=()=>{close();customerEl.value=canonCust.get(key)||name;$('add-panel').style.display='';$('toggle-add').textContent='✕ Close';entryEl.focus();};
+    $('cv-add').onclick=()=>{close();setAddCustomer(canonCust.get(key)||name);customerEl.dataset.auto='';$('add-panel').style.display='';$('toggle-add').textContent='✕ Close';entryEl.focus();};
   }
 
   function bindSwipe(row){
@@ -1692,6 +1883,8 @@
     document.querySelectorAll('[data-expand]').forEach(b=>b.onclick=()=>expand(b.getAttribute('data-expand')));
     document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.getAttribute('data-edit')));
     if('ontouchstart' in window) document.querySelectorAll('.item-row').forEach(bindSwipe);
+    document.querySelectorAll('[data-zz]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openSnoozeMenu(b.getAttribute('data-zz'),b); });
+    document.querySelectorAll('[data-unsnooze]').forEach(b=>b.onclick=()=>snoozeTo(b.getAttribute('data-unsnooze'),''));
     document.querySelectorAll('[data-snooze]').forEach(b=>b.onclick=()=>{
       const [id,n]=b.getAttribute('data-snooze').split('|');
       const it=items.find(x=>x.id===id);
@@ -2103,6 +2296,14 @@
   entryEl.addEventListener('input',previewParse);
   kindEl.addEventListener('change',previewParse);
   [customerEl,peopleEl,dueEl,$('itime')].forEach(el=>el.addEventListener('input',()=>{el.dataset.auto='';el.classList.remove('autofilled');}));
+  customerEl.addEventListener('change',()=>{
+    const box=$('customer-new'), isNew=customerEl.value==='__new__';
+    customerEl.dataset.auto=''; customerEl.classList.remove('autofilled');
+    box.style.display=isNew?'':'none';
+    if(isNew){ box.value=''; box.focus(); }
+  });
+  $('customer-new').addEventListener('input',()=>{ customerEl.dataset.auto=''; $('customer-new').classList.remove('autofilled'); });
+  $('customer-new').addEventListener('keydown',e=>{ if(e.key==='Enter') addItem(); });
   peopleEl.addEventListener('input',previewParse);
   $('toggle-add').onclick=()=>{const p=$('add-panel');const show=p.style.display==='none';p.style.display=show?'':'none';$('toggle-add').textContent=show?'✕ Close':'+ Add';if(show)$('entry').focus();};
   $('view-list').onclick=()=>{currentView='list';switchView();};
