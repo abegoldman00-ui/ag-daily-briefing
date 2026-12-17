@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="AG Briefing">
   <meta name="theme-color" content="#2563eb">
-  <meta name="app-version" content="2026-12-17.4">
+  <meta name="app-version" content="2026-12-17.5">
   <title>AG Daily Briefing</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="favicon.svg">
@@ -750,7 +750,8 @@
             <button id="btn-email">✉️ Email briefing</button>
             <button id="btn-print">🖨 Print briefing</button>
             <button id="btn-recap">📊 Weekly recap</button>
-            <button id="btn-csv">📗 Export to Excel</button>
+            <button id="btn-csv">📗 Export open items</button>
+            <button id="btn-csv-all">📗 Export everything</button>
           </div>
         </div>
         <button id="btn-logout" class="btn-ghost" style="font-size:12px;">Sign out</button>
@@ -2061,12 +2062,12 @@
   }
 
   // ---------- Excel export (CSV opens directly in Excel) ----------
-  function exportCsv(){
+  function exportCsv(all){
     const q=v=>{ v=v==null?'':String(v); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
     const head=['Customer','Status','Type','Item','Due','Time','Priority','People','Checklist','Snoozed until','Notes','Created','Completed'];
     const status=it=>it.done?'Done':isSnoozed(it)?'Snoozed':(it.due&&it.due<todayISO())?'Overdue':'Open';
     const rank={Overdue:0,Open:1,Snoozed:2,Done:3};
-    const list=items.filter(it=>!fCustomer||nameKey(it.customer)===nameKey(fCustomer)).slice().sort((a,b)=>
+    const list=items.filter(it=>(!fCustomer||nameKey(it.customer)===nameKey(fCustomer))&&(all||(!it.done&&!isSnoozed(it)&&it.kind!=='doc'))).slice().sort((a,b)=>
       (a.customer?0:1)-(b.customer?0:1)||(a.customer||'').localeCompare(b.customer||'')||rank[status(a)]-rank[status(b)]||(a.due||'9999').localeCompare(b.due||'9999'));
     const lines=[head.map(q).join(',')].concat(list.map(it=>[
       it.customer||'',status(it),(kindMeta[it.kind]||{}).label||it.kind,it.text,it.due||'',it.time?fmtTime(it.time):'',it.priority==='high'?'High':'Normal',
@@ -2075,10 +2076,10 @@
     const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download=`AG-Briefing-${fCustomer?fCustomer.replace(/\W+/g,'-')+'-':''}${todayISO()}.csv`;
+    a.download=`AG-Briefing-${all?'All-':'Open-'}${fCustomer?fCustomer.replace(/\W+/g,'-')+'-':''}${todayISO()}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast(`📗 Exported ${list.length} items${fCustomer?' for '+esc(fCustomer):''}`,[],3000);
+    toast(`📗 Exported ${list.length} ${all?'':'open '}items${fCustomer?' for '+esc(fCustomer):''}`,[],3000);
   }
 
   // Phones/iPad: press and hold the ⠿ handle, then drag up or down to reorder.
@@ -2559,7 +2560,8 @@
   $('btn-print').onclick=()=>{ setMenu(false); printBriefing(); };
   $('btn-email').onclick=()=>{ setMenu(false); emailBriefing(); };
   $('btn-recap').onclick=()=>{ setMenu(false); weeklyRecap(); };
-  $('btn-csv').onclick=()=>{ setMenu(false); exportCsv(); };
+  $('btn-csv').onclick=()=>{ setMenu(false); exportCsv(false); };
+  $('btn-csv-all').onclick=()=>{ setMenu(false); exportCsv(true); };
   $('btn-customers').onclick=()=>openCustomerIndex();
 
   // Voice quick-add: fills the add box; the user reviews and taps Add.
